@@ -11,6 +11,10 @@
 - Resolve default checkpoints relative to the working directory under `models/`.
 - Move the documentation into the README and make plotting optional.
 - Update Python dependencies and the setup-uv, setup-python and PyPI publishing actions.
+- Keep only PyTorch and tiktoken as runtime dependencies. Move plotting and notebook tools to uv groups.
+- Combine GPT-2 generation examples under `examples/generate.py` with an optional `--kv-cache` flag.
+- Remove Marimo walkthroughs and outdated benchmark results. Group weekly dependency updates by ecosystem.
+- Run `just check` locally and in CI with a 95% coverage threshold.
 
 ### Fixed
 

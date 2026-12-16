@@ -40,20 +40,20 @@ class KVCache:
 
 
 def cached_attention(att: MultiHeadAttention, x: Tensor, cache: KVCache) -> Tensor:
-    batch, length, dim = x.shape
-    shape = (batch, length, att.n_heads, att.head_dim)
-    queries = att.W_query(x).view(shape).transpose(1, 2)
-    keys = att.W_key(x).view(shape).transpose(1, 2)
-    values = att.W_value(x).view(shape).transpose(1, 2)
+    batch, seq_len, dim = x.shape
+    shape = (batch, seq_len, att.n_heads, att.head_dim)
+    q = att.W_query(x).view(shape).transpose(1, 2)
+    k = att.W_key(x).view(shape).transpose(1, 2)
+    v = att.W_value(x).view(shape).transpose(1, 2)
 
     # Only new tokens issue queries. Each query can see the entire earlier prefix.
     start = cache.size
-    keys, values = cache.update(keys, values)
-    scores = queries @ keys.transpose(-2, -1)
+    k, v = cache.update(k, v)
+    scores = q @ k.transpose(-2, -1)
     mask = att.mask[start : cache.size, : cache.size].bool()
     scores.masked_fill_(mask, -torch.inf)
     weights = torch.softmax(scores / att.head_dim**0.5, dim=-1)
-    context = (weights @ values).transpose(1, 2).reshape(batch, length, dim)
+    context = (weights @ v).transpose(1, 2).reshape(batch, seq_len, dim)
     return att.out_proj(context)
 
 

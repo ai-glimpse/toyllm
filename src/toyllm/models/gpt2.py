@@ -8,10 +8,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Self
 
-import jaxtyping
 import tiktoken
 import torch
-from torch import nn
+from torch import Tensor, nn
 
 
 def get_gpt2_tokenizer() -> tiktoken.Encoding:
@@ -45,76 +44,36 @@ CONFIGS = {
 }
 
 
-type GPTInputType = jaxtyping.Int[torch.Tensor, "batch_size num_tokens"]
-type GPTInnerType = jaxtyping.Float[torch.Tensor, "batch_size num_tokens emb_dim"]
-type GPTOutputType = jaxtyping.Float[torch.Tensor, "batch_size num_tokens vocab_size"]
-
-
 class MultiHeadAttention(nn.Module):
-    def __init__(
-        self,
-        d_in: int,
-        d_out: int,
-        ctx_len: int,
-        dropout_rate: float,
-        n_heads: int,
-        qkv_bias: bool = False,
-    ) -> None:
+    def __init__(self, cfg: GPTModelConfig) -> None:
         super().__init__()
-        if d_out % n_heads != 0:
-            error_message = "d_out must be divisible by num_heads"
-            raise ValueError(error_message)
+        if cfg.n_heads <= 0 or cfg.emb_dim % cfg.n_heads:
+            raise ValueError("emb_dim must be divisible by a positive n_heads")
 
-        self.d_out = d_out
-        self.n_heads = n_heads
-        self.head_dim = d_out // n_heads  # Reduce the projection dim to match desired output dim
+        self.n_heads = cfg.n_heads
+        self.head_dim = cfg.emb_dim // cfg.n_heads
+        self.W_query = nn.Linear(cfg.emb_dim, cfg.emb_dim, bias=cfg.qkv_bias)
+        self.W_key = nn.Linear(cfg.emb_dim, cfg.emb_dim, bias=cfg.qkv_bias)
+        self.W_value = nn.Linear(cfg.emb_dim, cfg.emb_dim, bias=cfg.qkv_bias)
+        self.out_proj = nn.Linear(cfg.emb_dim, cfg.emb_dim)
+        self.dropout = nn.Dropout(cfg.drop_rate)
+        self.mask: Tensor
+        self.register_buffer("mask", torch.triu(torch.ones(cfg.ctx_len, cfg.ctx_len), diagonal=1))
 
-        self.W_query = nn.Linear(d_in, d_out, bias=qkv_bias)  # Query Weight
-        self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)  # Key Weight
-        self.W_value = nn.Linear(d_in, d_out, bias=qkv_bias)  # Value Weight
-        self.out_proj = nn.Linear(d_out, d_out)  # Linear layer to combine head outputs
-        self.dropout = nn.Dropout(dropout_rate)
-        self.mask: torch.Tensor
-        self.register_buffer("mask", torch.triu(torch.ones(ctx_len, ctx_len), diagonal=1))
+    def forward(self, x: Tensor) -> Tensor:
+        batch, seq_len, dim = x.shape
+        # Split each projection into (batch, heads, tokens, head_dim).
+        shape = (batch, seq_len, self.n_heads, self.head_dim)
+        q = self.W_query(x).view(shape).transpose(1, 2)
+        k = self.W_key(x).view(shape).transpose(1, 2)
+        v = self.W_value(x).view(shape).transpose(1, 2)
 
-    def forward(self, x: GPTInnerType) -> GPTInnerType:
-        batch_size, num_tokens, _d_in = x.shape
-
-        # (batch_size, num_tokens, d_in) -> (batch_size, num_tokens, d_out)
-        keys = self.W_key(x)
-        queries = self.W_query(x)
-        values = self.W_value(x)
-
-        # We implicitly split the matrix by adding a `num_heads` dimension
-        # Unroll last dim: (batch_size, num_tokens, d_out) -> (batch_size, num_tokens, num_heads, head_dim)
-        keys = keys.view(batch_size, num_tokens, self.n_heads, self.head_dim)
-        values = values.view(batch_size, num_tokens, self.n_heads, self.head_dim)
-        queries = queries.view(batch_size, num_tokens, self.n_heads, self.head_dim)
-
-        # Transpose: (batch_size, num_tokens, num_heads, head_dim) -> (batch_size, num_heads, num_tokens, head_dim)
-        keys = keys.transpose(1, 2)
-        queries = queries.transpose(1, 2)
-        values = values.transpose(1, 2)
-
-        # Compute scaled dot-product attention (aka self-attention) with a causal mask
-        # attn_scores shape: (batch_size, num_heads, num_tokens, num_tokens)
-        attn_scores = queries @ keys.transpose(2, 3)  # Dot product for each head
-
-        # Original mask truncated to the number of tokens and converted to boolean
-        mask_bool = self.mask[:num_tokens, :num_tokens].bool()
-
-        # Use the mask to fill attention scores
-        attn_scores.masked_fill_(mask_bool, -torch.inf)
-
-        attn_weights = torch.softmax(attn_scores / keys.shape[-1] ** 0.5, dim=-1)
-        attn_weights = self.dropout(attn_weights)
-
-        # Move heads next to their features before flattening them.
-        context_vec = (attn_weights @ values).transpose(1, 2)
-
-        # Combine heads, where self.d_out = self.num_heads * self.head_dim
-        context_vec = context_vec.contiguous().view(batch_size, num_tokens, self.d_out)
-        return self.out_proj(context_vec)
+        # Row i can only attend to positions 0 through i.
+        scores = q @ k.transpose(-2, -1)
+        scores.masked_fill_(self.mask[:seq_len, :seq_len].bool(), -torch.inf)
+        weights = torch.softmax(scores / self.head_dim**0.5, dim=-1)
+        context = (self.dropout(weights) @ v).transpose(1, 2).reshape(batch, seq_len, dim)
+        return self.out_proj(context)
 
 
 class LayerNorm(nn.Module):
@@ -124,7 +83,7 @@ class LayerNorm(nn.Module):
         self.scale = nn.Parameter(torch.ones(emb_dim))
         self.shift = nn.Parameter(torch.zeros(emb_dim))
 
-    def forward(self, x: GPTInnerType) -> GPTInnerType:
+    def forward(self, x: Tensor) -> Tensor:
         mean = x.mean(dim=-1, keepdim=True)
         var = x.var(dim=-1, keepdim=True, unbiased=False)
         norm_x = (x - mean) / torch.sqrt(var + self.eps)
@@ -132,10 +91,7 @@ class LayerNorm(nn.Module):
 
 
 class GELU(nn.Module):
-    def __init__(self) -> None:
-        super().__init__()
-
-    def forward(self, x: GPTInnerType) -> GPTInnerType:
+    def forward(self, x: Tensor) -> Tensor:
         return 0.5 * x * (1 + torch.tanh(torch.sqrt(torch.tensor(2.0 / torch.pi)) * (x + 0.044715 * torch.pow(x, 3))))
 
 
@@ -148,27 +104,20 @@ class FeedForward(nn.Module):
             nn.Linear(4 * cfg.emb_dim, cfg.emb_dim),
         )
 
-    def forward(self, x: GPTInnerType) -> GPTInnerType:
+    def forward(self, x: Tensor) -> Tensor:
         return self.layers(x)
 
 
 class TransformerBlock(nn.Module):
     def __init__(self, cfg: GPTModelConfig) -> None:
         super().__init__()
-        self.att = MultiHeadAttention(
-            d_in=cfg.emb_dim,
-            d_out=cfg.emb_dim,
-            ctx_len=cfg.ctx_len,
-            n_heads=cfg.n_heads,
-            dropout_rate=cfg.drop_rate,
-            qkv_bias=cfg.qkv_bias,
-        )
+        self.att = MultiHeadAttention(cfg)
         self.ff = FeedForward(cfg)
         self.norm1 = LayerNorm(cfg.emb_dim)
         self.norm2 = LayerNorm(cfg.emb_dim)
         self.drop_resid = nn.Dropout(cfg.drop_rate)
 
-    def forward(self, x: GPTInnerType) -> GPTInnerType:
+    def forward(self, x: Tensor) -> Tensor:
         x = x + self.drop_resid(self.att(self.norm1(x)))
         return x + self.drop_resid(self.ff(self.norm2(x)))
 
@@ -186,10 +135,11 @@ class GPTModel(nn.Module):
         self.final_norm = LayerNorm(self.config.emb_dim)
         self.out_head = nn.Linear(self.config.emb_dim, self.config.vocab_size, bias=False)
 
-    def forward(self, input_vocab_indexes: GPTInputType) -> GPTOutputType:
-        positions = torch.arange(input_vocab_indexes.size(1), device=input_vocab_indexes.device)
+    def forward(self, input_ids: Tensor) -> Tensor:
+        """Map (batch, tokens) to logits of shape (batch, tokens, vocabulary)."""
+        positions = torch.arange(input_ids.size(1), device=input_ids.device)
         # Each sequence in the batch shares the same absolute positions.
-        x = self.tok_emb(input_vocab_indexes) + self.pos_emb(positions)
+        x = self.tok_emb(input_ids) + self.pos_emb(positions)
         x = self.drop_emb(x)
         x = self.trf_blocks(x)
         return self.out_head(self.final_norm(x))

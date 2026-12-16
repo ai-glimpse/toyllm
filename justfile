@@ -2,8 +2,8 @@ check:
     uv lock --check
     uv run ruff check
     uv run ruff format --check
-    uv run ty check
-    uv run pytest --doctest-modules src tests
+    uv run --group plot ty check
+    uv run pytest --cov=toyllm --cov-report=term-missing --cov-fail-under=95 --doctest-modules src tests
     uv build
 
 format:
