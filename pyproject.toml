@@ -1,12 +1,12 @@
 [build-system]
-requires = ["uv_build>=0.11.26,<0.13"]
+requires = ["uv_build>=0.11.26,<0.14"]
 build-backend = "uv_build"
 
 
 [project]
 name = "toyllm"
 version = "0.1.0"
-description = "Toy LLM"
+description = "Learn language models, training and inference with small PyTorch implementations."
 keywords = ["machine learning", "deep learning", "llm"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -25,19 +25,13 @@ classifiers = [
 ]
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "numpy>=2.5.1",
     "torch>=2.13.0",
     "tiktoken>=0.13.0",
     "jaxtyping>=0.3.11",
-    "typer>=0.27.0",
-    "rich>=15.0.0",
-    "beartype>=0.22.9",
 ]
 
 [project.optional-dependencies]
-plot = [
-    "matplotlib>=3.11.1",
-]
+plot = ["matplotlib>=3.11.1"]
 example = [
     "marimo>=0.23.15",
 ]
@@ -54,137 +48,37 @@ finetune = [
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.17.0",
-    "hypothesis>=6.163.0",
-    "ipython>=9.15.0",
-    "jupyterlab>=4.6.2",
-    "nvitop>=1.7.1",
-    "pandas>=3.0.5",
     "prek>=0.4.11",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
-    "pytest-sugar>=1.1.1",
     "ruff>=0.16.0",
     "ty>=0.0.65",
 ]
-docs = [
-    "zensical>=0.0.51",
-]
+notebooks = ["jupyterlab>=4.6.4"]
 
 [tool.ty.src]
-include = ["src", "tests"]
+include = ["src", "tests", "benchmarks", "examples/*.py"]
 
-# Ruff configuration: https://docs.astral.sh/ruff/configuration/#configuring-ruff
 [tool.ruff]
-# Exclude a variety of commonly ignored directories.
-exclude = [
-    ".bzr",
-    ".direnv",
-    ".eggs",
-    ".git",
-    ".git-rewrite",
-    ".hg",
-    ".ipynb_checkpoints",
-    ".nox",
-    ".pants.d",
-    ".pyenv",
-    ".pytest_cache",
-    ".pytype",
-    ".ruff_cache",
-    ".svn",
-    ".tox",
-    ".venv",
-    ".vscode",
-    "__pypackages__",
-    "_build",
-    "buck-out",
-    "build",
-    "dist",
-    "node_modules",
-    "site-packages",
-    "venv",
-]
-
-# Same as Black.
 line-length = 120
-indent-width = 4
-
-# Assume Python 3.14
-target-version = "py314"
+force-exclude = true
+extend-exclude = ["examples/glimpse", "examples/finetune"]
 
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
-    # https://docs.kidger.site/jaxtyping/faq/#flake8-or-ruff-are-throwing-an-error
-    "F722",   # jaxtyping doc said it's ok to disable this
-
-    "FBT001",  # Boolean-typed positional argument in function definition
-    "FBT002",  # Boolean default positional argument in function definition
-    "D100",   # Missing docstring in public module
-    "D101",   # Missing docstring in public class
-    "D102",   # Missing docstring in public method
-    "D103",   # Missing docstring in public function
-    "D104",   # Missing docstring in public package
-    "D105",   # Missing docstring in magic method
-    "D107",   # undocumented-public-init
-    "T201",   # print
-    "RET504", # Unnecessary assignment before `return` statement
-    "ERA001", # Found commented-out code
-    "PLR0913", #  Too many arguments in function definition
-    "RUF003",  # Comment contains ambiguous(FULLWIDTH COMMA)
-    "COM812",
-    "RUF001",
-    "ANN001",
-    "CPY001",  # Missing copyright notice
-    "PLR0917", # Too many positional arguments
-    "PYI034",  # Self return type for context managers
-    "TC001",   # Move application import into a type-checking block
-    "TC002",   # Move third-party import into a type-checking block
-    "TC003",   # Move standard library import into a type-checking block
-    "RUF100",  # Preserve compatibility nosec directives across Ruff versions
-    "UP037",   # Preserve quoted forward annotations
-    "UP040",   # Prefer the type keyword for type aliases
+    "D100", "D101", "D102", "D103", "D104", "D105", "D107",
+    "F722", "RUF001", "RUF003", "COM812", "CPY001", "T201",
+    "TC001", "TC002", "TC003", "PLR0913", "PLR0917", "FBT001", "FBT002",
+    "EM101", "TRY003",
 ]
 pydocstyle = { convention = "google" }
 
 [tool.ruff.lint.per-file-ignores]
-'playground/glimpse/top-down/*' = ["ALL"]
-'playground/finetune/*' = ["ALL"]
-'playground/*.ipynb' = ["TRY003", "ANN204", "EM102", "N806"]
+"tests/*" = ["S101"]
+"examples/*.ipynb" = ["ANN204", "N806", "EM102", "RET504"]
+"examples/*.py" = ["INP001", "PLC0415"]
+"benchmarks/*.py" = ["INP001", "PLC0415"]
 
-'src/toyllm/cli/benchmark*' = ["ALL"]
-'tests/*' = [
-    "S101", # assert
-]
-
-# Allow fix for all enabled rules (when `--fix`) is provided.
-fixable = ["ALL"]
-unfixable = []
-
-
-[tool.ruff.format]
-# Like Black, use double quotes for strings.
-quote-style = "double"
-
-# Like Black, indent with spaces, rather than tabs.
-indent-style = "space"
-
-# Like Black, respect magic trailing commas.
-skip-magic-trailing-comma = false
-
-# Like Black, automatically detect the appropriate line ending.
-line-ending = "auto"
-
-# Enable auto-formatting of code examples in docstrings. Markdown,
-# reStructuredText code/literal blocks and doctests are all supported.
-#
-# This is currently disabled by default, but it is planned for this
-# to be opt-out in the future.
-docstring-code-format = true
-
-# Set the line length limit used when formatting code snippets in
-# docstrings.
-#
-# This only has an effect when the `docstring-code-format` setting is
-# enabled.
-docstring-code-line-length = "dynamic"
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["toyllm.inference.sampling.GenerationConfig"]
