@@ -1,5 +1,5 @@
 [build-system]
-requires = ["uv_build>=0.11.26,<0.14"]
+requires = ["uv_build>=0.13.15,<0.14"]
 build-backend = "uv_build"
 
 
@@ -25,28 +25,28 @@ classifiers = [
 ]
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "torch>=2.13.0",
-    "tiktoken>=0.13.0",
+    "torch>=2.15.0",
+    "tiktoken>=0.14.0",
 ]
 
 [dependency-groups]
-plot = ["matplotlib>=3.11.1"]
+plot = ["matplotlib>=3.11.2"]
 finetune = [
-    "accelerate>=1.14.0",
-    "datasets>=5.0.1",
-    "peft>=0.20.0",
-    "transformers>=5.14.1",
-    "trl>=1.9.2",
-    "wandb>=0.28.1",
+    "accelerate>=1.16.0",
+    "datasets>=5.2.0",
+    "peft>=0.22.0",
+    "transformers>=5.27.1",
+    "trl>=1.20.0",
+    "wandb>=0.31.3",
 ]
 dev = [
-    "prek>=0.4.11",
-    "pytest>=9.1.1",
+    "prek>=0.6.1",
+    "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.16.0",
-    "ty>=0.0.65",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
 ]
-notebooks = ["jupyterlab>=4.6.4", "ipywidgets>=8.1.8"]
+notebooks = ["jupyterlab>=4.6.7", "ipywidgets>=8.1.9"]
 
 [tool.ty.src]
 include = ["src", "tests", "benchmarks", "examples/*.py"]
