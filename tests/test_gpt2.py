@@ -18,7 +18,7 @@ def test_causal_forward(model: GPTModel, tmp_path: Path) -> None:
 
 def test_attention_matches_sdpa() -> None:
     torch.manual_seed(42)
-    att = MultiHeadAttention(16, 16, ctx_len=8, dropout_rate=0.1, n_heads=4, qkv_bias=True).eval()
+    att = MultiHeadAttention(GPTModelConfig("tiny", 16, 4, 1, ctx_len=8, drop_rate=0.1)).eval()
     x = torch.randn(2, 5, 16)
     q, k, v = (proj(x).reshape(2, 5, 4, 4).transpose(1, 2) for proj in (att.W_query, att.W_key, att.W_value))
     reference = torch.nn.functional.scaled_dot_product_attention(q, k, v, is_causal=True)
