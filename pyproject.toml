@@ -46,7 +46,7 @@ dev = [
     "ruff>=0.17.7",
     "ty>=1.4.0",
 ]
-notebooks = ["jupyterlab>=4.6.7", "ipywidgets>=8.1.9"]
+notebooks = ["jupyterlab>=4.7.0", "ipywidgets>=8.1.9"]
 
 [tool.ty.src]
 include = ["src", "tests", "benchmarks", "examples/*.py"]
