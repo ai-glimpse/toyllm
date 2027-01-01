@@ -2593,7 +2593,7 @@ finetune = [
     { name = "datasets", specifier = ">=5.2.0" },
     { name = "peft", specifier = ">=0.22.0" },
     { name = "transformers", specifier = ">=5.27.1" },
-    { name = "trl", specifier = ">=1.20.0" },
+    { name = "trl", specifier = ">=1.21.0" },
     { name = "wandb", specifier = ">=0.32.0" },
 ]
 notebooks = [
@@ -2657,7 +2657,7 @@ wheels = [
 
 [[package]]
 name = "trl"
-version = "1.20.0"
+version = "1.21.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
@@ -2673,9 +2673,9 @@ dependencies = [
     { name = "torch" },
     { name = "transformers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f1/96/4805fbea9928d8af77c7441a0fa7d111914d99d3ed12310611addd9c38f7/trl-1.20.0.tar.gz", hash = "sha256:23190edfc9c809e9c499183f6dd9b1c9eb3ec57c9716550422c682ac75c42ebc", size = 912144, upload-time = "2026-12-09T12:34:45.756Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e8/57/4207b1b034d0d7f289055760c18c19f53610dd4977e404529b15c8db5744/trl-1.21.0.tar.gz", hash = "sha256:3608f1ae2b389bf8a772b65ae3c570ca0f55d471a9a0dc5f89395ed8caf70b66", size = 915488, upload-time = "2026-12-29T06:47:05.81Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/06/af08ce0de9a9ed0a5dbce3c1a5832d3f58d427dafacf6da1cb6a036a9ec0/trl-1.20.0-py3-none-any.whl", hash = "sha256:c9ea686d4376dde9b3d69794d6e587831aa7df471316d52fd09c6ae5720c6f81", size = 1282017, upload-time = "2026-12-09T12:34:44.358Z" },
+    { url = "https://files.pythonhosted.org/packages/66/2a/4978bab7660dba493e2fd454fc1b26bba2025f129a3b008fc5e3c735e5f0/trl-1.21.0-py3-none-any.whl", hash = "sha256:d95ff2facf327dd99c65236f0584d0ce0cf421c4a95a7378421f5ddcc318b615", size = 1305111, upload-time = "2026-12-29T06:47:04.576Z" },
 ]
 
 [[package]]

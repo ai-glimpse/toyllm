@@ -36,7 +36,7 @@ finetune = [
     "datasets>=5.2.0",
     "peft>=0.22.0",
     "transformers>=5.27.1",
-    "trl>=1.20.0",
+    "trl>=1.21.0",
     "wandb>=0.32.0",
 ]
 dev = [
